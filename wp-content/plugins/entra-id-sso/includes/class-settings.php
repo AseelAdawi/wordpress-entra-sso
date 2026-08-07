@@ -49,8 +49,16 @@ class Settings {
 			'logout_from_entra'    => 1,
 			'post_login_redirect'  => '',
 
+			// Directory sync (Microsoft Graph).
+			'sync_enabled'         => 0,
+			'sync_interval'        => 'hourly',
+			'sync_page_size'       => 999,
+			'sync_remove_missing'  => 1,
+			'directory_require_login' => 1,
+
 			// Diagnostics.
 			'debug_logging'        => 1,
+			'log_retention_days'   => 90,
 		);
 	}
 

@@ -1,0 +1,184 @@
+/* Staff directory, rendered by the shortcode and the Gutenberg block. */
+
+.entra-directory {
+	--entra-border: #dcdcde;
+	--entra-muted: #646970;
+	--entra-surface: #fff;
+	--entra-accent: #2271b1;
+
+	margin: 1.5rem 0;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.entra-directory--notice {
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--entra-border);
+	border-left: 4px solid var(--entra-accent);
+	background: #f6f7f7;
+}
+
+.entra-directory--notice p {
+	margin: 0;
+}
+
+/* Filters ---------------------------------------------------------------- */
+
+.entra-directory__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.entra-directory__filters input[type="search"] {
+	flex: 1 1 240px;
+	min-width: 0;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--entra-border);
+	border-radius: 3px;
+	font-size: 15px;
+}
+
+.entra-directory__filters select {
+	flex: 0 1 220px;
+	padding: 0.5rem;
+	border: 1px solid var(--entra-border);
+	border-radius: 3px;
+	font-size: 15px;
+}
+
+.entra-directory__submit {
+	flex: 0 0 auto;
+	padding: 0.5rem 1.25rem;
+	border: 1px solid var(--entra-accent);
+	border-radius: 3px;
+	background: var(--entra-accent);
+	color: #fff;
+	font-size: 15px;
+	cursor: pointer;
+}
+
+.entra-directory__submit:hover,
+.entra-directory__submit:focus {
+	background: #135e96;
+	border-color: #135e96;
+}
+
+.entra-directory__count {
+	margin: 0 0 1rem;
+	color: var(--entra-muted);
+	font-size: 13px;
+}
+
+.entra-directory__empty {
+	padding: 2rem 1rem;
+	border: 1px dashed var(--entra-border);
+	color: var(--entra-muted);
+	text-align: center;
+}
+
+/* Cards ------------------------------------------------------------------ */
+
+.entra-directory__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.entra-directory__card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 1.1rem;
+	border: 1px solid var(--entra-border);
+	border-radius: 6px;
+	background: var(--entra-surface);
+}
+
+.entra-directory__avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	margin-bottom: 0.55rem;
+	border-radius: 50%;
+	background: var(--entra-accent);
+	color: #fff;
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.entra-directory__name {
+	font-weight: 700;
+}
+
+.entra-directory__title {
+	color: #1d2327;
+}
+
+.entra-directory__dept,
+.entra-directory__office {
+	color: var(--entra-muted);
+	font-size: 13px;
+}
+
+.entra-directory__mail {
+	margin-top: 0.35rem;
+	font-size: 13px;
+	word-break: break-word;
+}
+
+/* Pagination ------------------------------------------------------------- */
+
+.entra-directory__pagination ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin: 1.25rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.entra-directory__pagination a,
+.entra-directory__pagination span {
+	display: block;
+	padding: 0.35rem 0.7rem;
+	border: 1px solid var(--entra-border);
+	border-radius: 3px;
+	text-decoration: none;
+}
+
+.entra-directory__pagination .current {
+	background: var(--entra-accent);
+	border-color: var(--entra-accent);
+	color: #fff;
+}
+
+/* Dark scheme ------------------------------------------------------------ */
+
+@media (prefers-color-scheme: dark) {
+	.entra-directory {
+		--entra-border: #3c434a;
+		--entra-muted: #a7aaad;
+		--entra-surface: #1d2327;
+	}
+
+	.entra-directory__card,
+	.entra-directory--notice {
+		color: #f0f0f1;
+	}
+
+	.entra-directory--notice {
+		background: #2c3338;
+	}
+
+	.entra-directory__title {
+		color: #f0f0f1;
+	}
+}

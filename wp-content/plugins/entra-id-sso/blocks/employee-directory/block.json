@@ -1,0 +1,43 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "entra-sso/employee-directory",
+	"title": "Employee Directory",
+	"category": "widgets",
+	"icon": "groups",
+	"description": "Shows the staff directory synced from Microsoft Entra ID.",
+	"keywords": [ "directory", "staff", "employees", "entra", "intranet" ],
+	"textdomain": "entra-id-sso",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"attributes": {
+		"department": {
+			"type": "string",
+			"default": ""
+		},
+		"perPage": {
+			"type": "number",
+			"default": 24
+		},
+		"showSearch": {
+			"type": "boolean",
+			"default": true
+		},
+		"showFilter": {
+			"type": "boolean",
+			"default": true
+		},
+		"orderby": {
+			"type": "string",
+			"default": "display_name"
+		},
+		"order": {
+			"type": "string",
+			"default": "ASC"
+		}
+	},
+	"editorScript": "entra-sso-directory-block",
+	"style": "entra-sso-directory"
+}

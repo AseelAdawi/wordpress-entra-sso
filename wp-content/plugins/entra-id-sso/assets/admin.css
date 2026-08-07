@@ -47,8 +47,40 @@
 	text-decoration: none;
 }
 
-.entra-sso-admin .entra-sso-log {
+/* Status cards on the Directory Sync screen. */
+
+.entra-sso-admin .entra-sso-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
 	max-width: 1000px;
+	margin: 12px 0 18px;
+}
+
+.entra-sso-admin .entra-sso-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-left: 4px solid #2271b1;
+}
+
+.entra-sso-admin .entra-sso-card__label {
+	color: #646970;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+}
+
+.entra-sso-admin .entra-sso-card__value {
+	font-size: 18px;
+	line-height: 1.3;
+}
+
+.entra-sso-admin .entra-sso-log {
+	max-width: 100%;
 }
 
 .entra-sso-admin .entra-sso-log td {

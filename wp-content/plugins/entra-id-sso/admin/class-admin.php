@@ -520,7 +520,7 @@ class Admin {
 	}
 
 	private function render_log() {
-		$entries = Logger::entries();
+		$entries = Logger::entries( array( 'limit' => 50 ) );
 		?>
 		<h2 class="title">Sign-in log</h2>
 		<?php if ( empty( $entries ) ) : ?>
@@ -528,17 +528,23 @@ class Admin {
 		<?php else : ?>
 			<table class="widefat striped entra-sso-log">
 				<thead>
-					<tr><th style="width:150px">Time</th><th style="width:70px">Level</th><th>Event</th></tr>
+					<tr><th style="width:150px">Time</th><th style="width:70px">Level</th><th style="width:120px">Event</th><th>Detail</th></tr>
 				</thead>
 				<tbody>
-				<?php foreach ( $entries as $entry ) : ?>
+				<?php
+				foreach ( $entries as $entry ) :
+					// Stored as UTC; render in the site's timezone.
+					$timestamp = strtotime( $entry['logged_at'] . ' UTC' );
+					$context   = $entry['context'] ? json_decode( $entry['context'], true ) : null;
+					?>
 					<tr class="entra-sso-log--<?php echo esc_attr( $entry['level'] ); ?>">
-						<td><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $entry['time'] ) ); ?></td>
+						<td><?php echo esc_html( $timestamp ? wp_date( 'Y-m-d H:i:s', $timestamp ) : $entry['logged_at'] ); ?></td>
 						<td><?php echo esc_html( strtoupper( $entry['level'] ) ); ?></td>
+						<td><code><?php echo esc_html( $entry['event'] ); ?></code></td>
 						<td>
 							<?php echo esc_html( $entry['message'] ); ?>
-							<?php if ( ! empty( $entry['context'] ) ) : ?>
-								<pre><?php echo esc_html( wp_json_encode( $entry['context'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ); ?></pre>
+							<?php if ( $context ) : ?>
+								<pre><?php echo esc_html( wp_json_encode( $context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ); ?></pre>
 							<?php endif; ?>
 						</td>
 					</tr>

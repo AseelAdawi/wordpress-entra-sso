@@ -2,8 +2,9 @@
 /**
  * Removes plugin data on uninstall.
  *
- * User accounts are deliberately left alone -- deleting them would take their
- * posts with them. Only the SSO linkage metadata is cleared.
+ * WordPress user accounts are deliberately left alone -- deleting them would
+ * take their authored content with them. Only the SSO linkage metadata, the
+ * plugin's own tables, its options and its scheduled job are removed.
  *
  * @package EntraSSO
  */
@@ -12,13 +13,22 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-settings.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-schema.php';
+
+// Stop the scheduled sync before the tables it writes to disappear.
+wp_clear_scheduled_hook( 'entra_sso_run_directory_sync' );
+
+\EntraSSO\Schema::drop_tables();
+
 delete_option( 'entra_sso_settings' );
-delete_option( 'entra_sso_log' );
+delete_option( 'entra_sso_db_version' );
+delete_option( 'entra_sso_log' ); // Pre-1.1.0 option-backed log.
 
 global $wpdb;
 
-// Cached discovery/JWKS documents and any in-flight login state.
-$wpdb->query(
+// Cached discovery/JWKS documents, Graph tokens, and any in-flight login state.
+$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	"DELETE FROM {$wpdb->options}
 	 WHERE option_name LIKE '\_transient\_entra\_sso\_%'
 	    OR option_name LIKE '\_transient\_timeout\_entra\_sso\_%'"

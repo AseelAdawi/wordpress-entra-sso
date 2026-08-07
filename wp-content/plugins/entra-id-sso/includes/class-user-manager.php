@@ -275,6 +275,14 @@ class User_Manager {
 			}
 		}
 		update_user_meta( $user->ID, self::META_LAST_CLAIMS, $snapshot );
+
+		// Point the synced directory row at this WordPress account, so the admin
+		// can see which synced people have actually signed in. Guarded because
+		// sign-in must keep working whether or not a sync has ever run.
+		if ( $oid && Schema::tables_exist() ) {
+			$directory = new Directory_Repository();
+			$directory->link_wp_user( $oid, $user->ID );
+		}
 	}
 
 	/**
