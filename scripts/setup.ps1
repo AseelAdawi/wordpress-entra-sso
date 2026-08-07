@@ -51,15 +51,17 @@ if (-not $?) {
     }
 }
 
+# Note the parameter is NOT called $Args -- that shadows PowerShell's automatic
+# $args variable and makes the splat behave unpredictably.
 function Invoke-Compose {
-    param([Parameter(ValueFromRemainingArguments = $true)] $Args)
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $CliArgs)
     if ($null -eq $composeArgs) {
-        & docker-compose @Args
+        & docker-compose @CliArgs
     } else {
-        & docker @composeArgs @Args
+        & docker @composeArgs @CliArgs
     }
     if ($LASTEXITCODE -ne 0) {
-        throw "docker compose $($Args -join ' ') failed with exit code $LASTEXITCODE."
+        throw "docker compose $($CliArgs -join ' ') failed with exit code $LASTEXITCODE."
     }
 }
 
@@ -139,14 +141,17 @@ Write-Ok "WordPress is responding."
 # WordPress install
 # --------------------------------------------------------------------------
 
+# Deliberately returns nothing. Returning $LASTEXITCODE would put the exit code
+# on the pipeline *behind* the command's own stdout, so "$code = Invoke-WpCli ..."
+# would capture an array of output lines and every "-ne 0" test would misfire.
+# Callers check $LASTEXITCODE directly instead.
 function Invoke-WpCli {
-    param([Parameter(ValueFromRemainingArguments = $true)] $Args)
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $CliArgs)
     if ($null -eq $composeArgs) {
-        & docker-compose run --rm wpcli @Args
+        & docker-compose run --rm wpcli @CliArgs
     } else {
-        & docker @composeArgs run --rm wpcli @Args
+        & docker @composeArgs run --rm wpcli @CliArgs
     }
-    return $LASTEXITCODE
 }
 
 Write-Step "Installing WordPress"
@@ -155,25 +160,25 @@ Invoke-WpCli wp core is-installed *> $null
 if ($LASTEXITCODE -eq 0) {
     Write-Ok "WordPress is already installed; leaving the existing content alone."
 } else {
-    $code = Invoke-WpCli wp core install `
+    Invoke-WpCli wp core install `
         "--url=$siteUrl" `
         "--title=$siteTitle" `
         "--admin_user=$adminUser" `
         "--admin_password=$adminPass" `
         "--admin_email=$adminMail" `
         --skip-email
-    if ($code -ne 0) { throw "wp core install failed." }
+    if ($LASTEXITCODE -ne 0) { throw "wp core install failed." }
     Write-Ok "WordPress installed. Local admin: $adminUser"
 }
 
 Write-Step "Activating the SSO plugin"
-$code = Invoke-WpCli wp plugin activate entra-id-sso
-if ($code -ne 0) { throw "Could not activate the entra-id-sso plugin." }
+Invoke-WpCli wp plugin activate entra-id-sso
+if ($LASTEXITCODE -ne 0) { throw "Could not activate the entra-id-sso plugin." }
 Write-Ok "Plugin active."
 
 Write-Step "Applying site configuration"
-$code = Invoke-WpCli wp eval-file scripts/configure.php
-if ($code -ne 0) { throw "scripts/configure.php failed." }
+Invoke-WpCli wp eval-file scripts/configure.php
+if ($LASTEXITCODE -ne 0) { throw "scripts/configure.php failed." }
 
 # --------------------------------------------------------------------------
 # Done

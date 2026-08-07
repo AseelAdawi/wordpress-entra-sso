@@ -5,6 +5,12 @@
 # "http://localhost:8080/..." is registerable while "http://192.168.x.x" or a
 # LAN hostname is not.
 
+# The project name is pinned here rather than left to the directory name, so
+# `docker compose ...` finds these containers from any shell. Without it, a
+# plain terminal derives a different project name, fails to see the running
+# stack, and then collides with the fixed container_name values below.
+name: entra-sso-demo
+
 services:
   db:
     image: mariadb:11
