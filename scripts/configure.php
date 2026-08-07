@@ -135,6 +135,7 @@ $home_id = entra_demo_page(
 			'<!-- wp:heading {"level":3} --><h3>Your session</h3><!-- /wp:heading -->',
 			'<!-- wp:paragraph --><p>Once signed in, the table below shows exactly what Entra ID sent and which WordPress role the site derived from it.</p><!-- /wp:paragraph -->',
 			'<!-- wp:shortcode -->[entra_sso_userinfo]<!-- /wp:shortcode -->',
+			'<!-- wp:shortcode -->[entra_sso_logout_button]<!-- /wp:shortcode -->',
 		)
 	)
 );
@@ -148,6 +149,7 @@ entra_demo_page(
 			'<!-- wp:paragraph --><p>Identity and role details for the signed-in user, taken from the most recent Entra ID token.</p><!-- /wp:paragraph -->',
 			'<!-- wp:shortcode -->[entra_sso_userinfo]<!-- /wp:shortcode -->',
 			'<!-- wp:shortcode -->[entra_sso_login_button]<!-- /wp:shortcode -->',
+			'<!-- wp:shortcode -->[entra_sso_logout_button]<!-- /wp:shortcode -->',
 		)
 	)
 );

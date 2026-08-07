@@ -42,6 +42,21 @@
 	display: block;
 }
 
+/* Sign-out reads as a secondary action, so it is quieter than the sign-in
+   button it sits next to and never carries the Microsoft mark. */
+.entra-sso-button--signout {
+	border-color: #c3c4c7;
+	background: #f6f7f7;
+	color: #3c434a;
+}
+
+.entra-sso-button--signout:hover,
+.entra-sso-button--signout:focus {
+	border-color: #b32d2e;
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
 .entra-sso-divider {
 	display: block;
 	margin-top: 14px;

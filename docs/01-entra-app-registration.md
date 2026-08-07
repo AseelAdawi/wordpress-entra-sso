@@ -26,7 +26,17 @@ Administrator**, to create the registration and assign app roles.
    ```
 
    The trailing slash matters. Entra matches redirect URIs literally.
-5. **Register**.
+5. Add a **second** redirect URI for the return trip after signing out:
+
+   ```
+   http://localhost:8080/
+   ```
+
+   Entra only honours a `post_logout_redirect_uri` that is itself registered as
+   a redirect URI. Omit this and signing out dead-ends on a Microsoft
+   "You have signed out" page instead of returning to your site — which looks
+   like a broken flow on a recording.
+6. **Register**.
 
 > The exact URI your site will send is shown at the top of
 > **Settings → Entra ID SSO** in WordPress. If you change the site URL or switch

@@ -38,8 +38,35 @@ class Login_Handler {
 		add_action( 'wp_logout', array( $this, 'maybe_logout_from_entra' ), 10, 1 );
 
 		// Front-end helpers.
+		add_action( 'wp_enqueue_scripts', array( $this, 'front_styles' ) );
 		add_shortcode( 'entra_sso_login_button', array( $this, 'shortcode_login_button' ) );
+		add_shortcode( 'entra_sso_logout_button', array( $this, 'shortcode_logout_button' ) );
 		add_shortcode( 'entra_sso_userinfo', array( $this, 'shortcode_userinfo' ) );
+	}
+
+	/**
+	 * The shortcodes emit .entra-sso-* markup on the front end, where the login
+	 * screen's stylesheet is not loaded. Register it always so a shortcode can
+	 * enqueue it late, and enqueue it up front on pages that use one.
+	 */
+	public function front_styles() {
+		wp_register_style( 'entra-sso-login', ENTRA_SSO_URL . 'assets/login.css', array(), ENTRA_SSO_VERSION );
+
+		if ( ! is_singular() ) {
+			return;
+		}
+
+		$post = get_post();
+		if ( ! $post instanceof \WP_Post ) {
+			return;
+		}
+
+		foreach ( array( 'entra_sso_login_button', 'entra_sso_logout_button', 'entra_sso_userinfo' ) as $tag ) {
+			if ( has_shortcode( $post->post_content, $tag ) ) {
+				wp_enqueue_style( 'entra-sso-login' );
+				return;
+			}
+		}
 	}
 
 	/* ---------------------------------------------------------------------
@@ -438,13 +465,15 @@ class Login_Handler {
 	public function shortcode_login_button( $atts = array() ) {
 		$atts = shortcode_atts( array( 'redirect_to' => '' ), $atts, 'entra_sso_login_button' );
 
+		wp_enqueue_style( 'entra-sso-login' );
+
 		if ( is_user_logged_in() ) {
 			$user = wp_get_current_user();
 			return sprintf(
-				'<p class="entra-sso-status">Signed in as <strong>%s</strong> (%s) &middot; <a href="%s">Log out</a></p>',
+				'<p class="entra-sso-status">Signed in as <strong>%s</strong> (%s)</p>%s',
 				esc_html( $user->display_name ),
 				esc_html( $this->role_names( $user ) ),
-				esc_url( wp_logout_url( home_url( '/' ) ) )
+				$this->logout_html()
 			);
 		}
 
@@ -456,12 +485,61 @@ class Login_Handler {
 	}
 
 	/**
+	 * Standalone sign-out button. Renders nothing for logged-out visitors, so it
+	 * is safe to drop onto any page or template.
+	 *
+	 * @param array $atts
+	 * @return string
+	 */
+	public function shortcode_logout_button( $atts = array() ) {
+		$atts = shortcode_atts(
+			array(
+				'redirect_to' => '',
+				'label'       => 'Sign out',
+			),
+			$atts,
+			'entra_sso_logout_button'
+		);
+
+		if ( ! is_user_logged_in() ) {
+			return '';
+		}
+
+		wp_enqueue_style( 'entra-sso-login' );
+
+		return $this->logout_html( $atts['redirect_to'], $atts['label'] );
+	}
+
+	/**
+	 * @param string $redirect_to Where to land after logging out.
+	 * @param string $label
+	 * @return string
+	 */
+	private function logout_html( $redirect_to = '', $label = 'Sign out' ) {
+		$destination = $redirect_to ? $redirect_to : home_url( '/' );
+
+		$note = '';
+		if ( Settings::is_active() && Settings::get( 'logout_from_entra' ) && get_user_meta( get_current_user_id(), User_Manager::META_OID, true ) ) {
+			$note = '<span class="entra-sso-divider">You will also be signed out of your Microsoft account.</span>';
+		}
+
+		return sprintf(
+			'<p class="entra-sso-wrap"><a class="entra-sso-button entra-sso-button--signout" href="%s">%s</a>%s</p>',
+			esc_url( wp_logout_url( $destination ) ),
+			esc_html( $label ),
+			$note
+		);
+	}
+
+	/**
 	 * Renders what Entra actually said about the current user, and what the
 	 * plugin did with it. This is the panel the demo recording points at.
 	 *
 	 * @return string
 	 */
 	public function shortcode_userinfo() {
+		wp_enqueue_style( 'entra-sso-login' );
+
 		if ( ! is_user_logged_in() ) {
 			return '<p class="entra-sso-status">Not signed in.</p>';
 		}
