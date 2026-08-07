@@ -1,0 +1,74 @@
+/* Settings screen for Entra ID SSO. */
+
+.entra-sso-admin .entra-sso-callout {
+	margin: 18px 0;
+	padding: 4px 16px 12px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-left: 4px solid #2271b1;
+}
+
+.entra-sso-admin .entra-sso-callout--warn {
+	border-left-color: #dba617;
+	margin: 12px 0 0;
+}
+
+.entra-sso-admin .entra-sso-callout h2 {
+	margin: 12px 0 6px;
+	font-size: 14px;
+}
+
+.entra-sso-admin .entra-sso-copy {
+	width: 100%;
+	max-width: 640px;
+	padding: 7px 10px;
+	background: #f6f7f7;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 13px;
+}
+
+.entra-sso-admin .entra-sso-mappings {
+	max-width: 1000px;
+	margin-bottom: 10px;
+}
+
+.entra-sso-admin .entra-sso-mappings td,
+.entra-sso-admin .entra-sso-mappings th {
+	padding: 10px;
+	vertical-align: middle;
+}
+
+.entra-sso-admin .entra-sso-mappings select {
+	width: 100%;
+}
+
+.entra-sso-admin .entra-sso-remove {
+	color: #b32d2e;
+	text-decoration: none;
+}
+
+.entra-sso-admin .entra-sso-log {
+	max-width: 1000px;
+}
+
+.entra-sso-admin .entra-sso-log td {
+	vertical-align: top;
+}
+
+.entra-sso-admin .entra-sso-log pre {
+	margin: 6px 0 0;
+	padding: 8px 10px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	font-size: 12px;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.entra-sso-admin .entra-sso-log--error td {
+	background: #fcf0f1;
+}
+
+.entra-sso-admin .entra-sso-log--warn td {
+	background: #fcf9e8;
+}

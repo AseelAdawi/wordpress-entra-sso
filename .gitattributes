@@ -1,0 +1,28 @@
+# Normalise line endings in the repository to LF.
+#
+# This repo is developed on Windows but runs inside Linux containers, and the
+# shell scripts and PHP that Docker executes must not arrive with CRLF.
+* text=auto eol=lf
+
+# PowerShell is the one thing that stays CRLF -- it is only ever run on Windows.
+*.ps1 text eol=crlf
+
+# Never touch these.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.eot  binary
+*.otf  binary
+*.mo   binary
+*.zip  binary
+*.gz   binary
+*.mp4  binary
+
+# Keep the demo recording out of language statistics if one is committed later.
+*.mp4 -diff

@@ -1,0 +1,95 @@
+/* Sign-in button, shared by wp-login.php and the [entra_sso_login_button] shortcode. */
+
+.entra-sso-wrap {
+	margin: 16px 0 8px;
+	text-align: center;
+}
+
+.entra-sso-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 11px 16px;
+	border: 1px solid #8c8c8c;
+	border-radius: 3px;
+	background: #fff;
+	color: #5e5e5e;
+	font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	transition: background-color .12s ease, border-color .12s ease;
+}
+
+.entra-sso-button:hover,
+.entra-sso-button:focus {
+	background: #f3f3f3;
+	border-color: #5e5e5e;
+	color: #262626;
+}
+
+.entra-sso-button:focus-visible {
+	outline: 2px solid #0067b8;
+	outline-offset: 2px;
+}
+
+.entra-sso-logo {
+	flex: 0 0 auto;
+	display: block;
+}
+
+.entra-sso-divider {
+	display: block;
+	margin-top: 14px;
+	color: #646970;
+	font-size: 12px;
+}
+
+.entra-sso-status {
+	margin: 12px 0;
+}
+
+/* Claims / role panel used by [entra_sso_userinfo]. */
+
+.entra-sso-userinfo {
+	width: 100%;
+	margin: 16px 0;
+	border-collapse: collapse;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.entra-sso-userinfo th,
+.entra-sso-userinfo td {
+	padding: 9px 12px;
+	border: 1px solid #dcdcde;
+	text-align: left;
+	vertical-align: top;
+}
+
+.entra-sso-userinfo th {
+	width: 34%;
+	background: #f6f7f7;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.entra-sso-userinfo td {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	word-break: break-word;
+}
+
+@media (prefers-color-scheme: dark) {
+	.entra-sso-userinfo th,
+	.entra-sso-userinfo td {
+		border-color: #3c434a;
+	}
+	.entra-sso-userinfo th {
+		background: #2c3338;
+		color: #f0f0f1;
+	}
+}
