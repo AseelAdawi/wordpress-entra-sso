@@ -7,8 +7,17 @@
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
  * Text Domain:       entra-id-sso
+ * Domain Path:       /languages
  *
  * @package EntraSSO
+ */
+
+/*
+ * Domain Path is not optional for a plugin that ships its own translations.
+ * WordPress's just-in-time loader only consults WP_LANG_DIR/plugins/ unless this
+ * header tells it there is a bundled languages directory to look in. Without it,
+ * load_plugin_textdomain() still returns true and a perfectly valid .mo sits in
+ * place, translating nothing.
  */
 
 /**

@@ -82,7 +82,9 @@
 .entra-sso-userinfo td {
 	padding: 9px 12px;
 	border: 1px solid #dcdcde;
-	text-align: left;
+	/* "start", not "left": follows the document direction, so the table reads
+	   correctly in Arabic without a mirrored stylesheet. */
+	text-align: start;
 	vertical-align: top;
 }
 

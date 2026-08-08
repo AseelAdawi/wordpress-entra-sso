@@ -1,0 +1,121 @@
+# Arabic translation for the Entra ID SSO & Directory Sync plugin.
+#
+# Compile to .mo with:
+#   docker compose run --rm wpcli wp eval-file scripts/make-mo.php
+#
+# Arabic takes six plural forms, which is why the %s people string has six
+# msgstr entries rather than the two an English-centric header would give.
+msgid ""
+msgstr ""
+"Project-Id-Version: Entra ID SSO & Directory Sync 1.1.0\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#: includes/class-directory-display.php
+msgid "Please sign in to view the staff directory."
+msgstr "الرجاء تسجيل الدخول لعرض دليل الموظفين."
+
+#: includes/class-directory-display.php
+msgid "The directory is not available yet."
+msgstr "الدليل غير متاح بعد."
+
+#: includes/class-directory-display.php
+msgid "Search the directory"
+msgstr "البحث في الدليل"
+
+#: includes/class-directory-display.php
+msgid "Search by name, role or email"
+msgstr "ابحث بالاسم أو المسمى الوظيفي أو البريد الإلكتروني"
+
+#: includes/class-directory-display.php
+msgid "Filter by department"
+msgstr "تصفية حسب القسم"
+
+#: includes/class-directory-display.php
+msgid "All departments"
+msgstr "جميع الأقسام"
+
+#: includes/class-directory-display.php
+msgid "Search"
+msgstr "بحث"
+
+#: includes/class-directory-display.php
+msgid "No one matched that search."
+msgstr "لا توجد نتائج مطابقة لهذا البحث."
+
+#: includes/class-directory-display.php
+msgid "Previous"
+msgstr "السابق"
+
+#: includes/class-directory-display.php
+msgid "Next"
+msgstr "التالي"
+
+#: includes/class-directory-display.php
+msgid "Directory pages"
+msgstr "صفحات الدليل"
+
+#: includes/class-directory-display.php
+msgid "%s person"
+msgid_plural "%s people"
+msgstr[0] "لا يوجد أشخاص"
+msgstr[1] "شخص واحد"
+msgstr[2] "شخصان"
+msgstr[3] "%s أشخاص"
+msgstr[4] "%s شخصًا"
+msgstr[5] "%s شخص"
+
+#: blocks/employee-directory/index.js
+msgid "Directory settings"
+msgstr "إعدادات الدليل"
+
+#: blocks/employee-directory/index.js
+msgid "Limit to department"
+msgstr "الاقتصار على قسم"
+
+#: blocks/employee-directory/index.js
+msgid "Leave blank to show everyone. Must match the department name in Entra ID exactly."
+msgstr "اتركه فارغًا لعرض الجميع. يجب أن يطابق اسم القسم في Entra ID تمامًا."
+
+#: blocks/employee-directory/index.js
+msgid "People per page"
+msgstr "عدد الأشخاص في الصفحة"
+
+#: blocks/employee-directory/index.js
+msgid "Sort by"
+msgstr "ترتيب حسب"
+
+#: blocks/employee-directory/index.js
+msgid "Name"
+msgstr "الاسم"
+
+#: blocks/employee-directory/index.js
+msgid "Department"
+msgstr "القسم"
+
+#: blocks/employee-directory/index.js
+msgid "Job title"
+msgstr "المسمى الوظيفي"
+
+#: blocks/employee-directory/index.js
+msgid "Direction"
+msgstr "الاتجاه"
+
+#: blocks/employee-directory/index.js
+msgid "Ascending"
+msgstr "تصاعدي"
+
+#: blocks/employee-directory/index.js
+msgid "Descending"
+msgstr "تنازلي"
+
+#: blocks/employee-directory/index.js
+msgid "Show search box"
+msgstr "إظهار مربع البحث"
+
+#: blocks/employee-directory/index.js
+msgid "Show department filter"
+msgstr "إظهار تصفية الأقسام"

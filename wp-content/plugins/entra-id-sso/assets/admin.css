@@ -5,11 +5,11 @@
 	padding: 4px 16px 12px;
 	background: #fff;
 	border: 1px solid #c3c4c7;
-	border-left: 4px solid #2271b1;
+	border-inline-start: 4px solid #2271b1;
 }
 
 .entra-sso-admin .entra-sso-callout--warn {
-	border-left-color: #dba617;
+	border-inline-start-color: #dba617;
 	margin: 12px 0 0;
 }
 
@@ -64,7 +64,7 @@
 	padding: 14px 16px;
 	background: #fff;
 	border: 1px solid #c3c4c7;
-	border-left: 4px solid #2271b1;
+	border-inline-start: 4px solid #2271b1;
 }
 
 .entra-sso-admin .entra-sso-card__label {

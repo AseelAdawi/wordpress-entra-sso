@@ -143,6 +143,43 @@ docker compose logs -f wordpress
 4. [Troubleshooting](docs/04-troubleshooting.md) — every error and its cause
 5. [Directory sync](docs/05-graph-sync.md) — **database schema, scheduler setup, API flow, Graph permissions**
 6. [Recording the sync demo](docs/06-sync-recording-guide.md) — shot list, and how to take the API down on cue
+7. [RTL and Arabic](docs/07-rtl-and-arabic.md) — logical-property CSS, Arabic translation, six plural forms
+
+## Gutenberg block
+
+**`entra-sso/employee-directory`** — "Employee Directory", under Widgets.
+
+A dynamic block: `save()` returns `null` and the editor preview uses
+`ServerSideRender` against the same PHP renderer the front end uses, so preview
+and published output cannot drift. Registered against the `wp.*` globals, so the
+plugin needs no npm build step.
+
+Settings panel (`InspectorControls` → "Directory settings"):
+
+| Control | Type | Attribute |
+|---|---|---|
+| Limit to department | `TextControl` | `department` |
+| People per page | `RangeControl` 1–100 | `perPage` |
+| Sort by | `SelectControl` — name / department / job title | `orderby` |
+| Direction | `SelectControl` — asc / desc | `order` |
+| Show search box | `ToggleControl` | `showSearch` |
+| Show department filter | `ToggleControl` | `showFilter` |
+
+Source: [block.json](wp-content/plugins/entra-id-sso/blocks/employee-directory/block.json) ·
+[index.js](wp-content/plugins/entra-id-sso/blocks/employee-directory/index.js) ·
+[renderer](wp-content/plugins/entra-id-sso/includes/class-directory-display.php)
+
+The same renderer backs the `[entra_sso_directory]` shortcode.
+
+## RTL / Arabic
+
+Arabic UI translation ships with the plugin, and the CSS uses logical properties
+so it mirrors under `dir="rtl"` without a second stylesheet.
+
+```powershell
+docker compose run --rm wpcli wp language core install ar
+docker compose run --rm wpcli wp site switch-language ar     # en_US to switch back
+```
 
 ## Demoing without a tenant
 

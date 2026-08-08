@@ -11,10 +11,13 @@
 	line-height: 1.5;
 }
 
+/* Logical properties throughout, so the layout mirrors itself under dir="rtl"
+   without a separate stylesheet. border-inline-start becomes the right edge in
+   Arabic and Hebrew; border-left would stay stubbornly on the left. */
 .entra-directory--notice {
 	padding: 1rem 1.25rem;
 	border: 1px solid var(--entra-border);
-	border-left: 4px solid var(--entra-accent);
+	border-inline-start: 4px solid var(--entra-accent);
 	background: #f6f7f7;
 }
 
