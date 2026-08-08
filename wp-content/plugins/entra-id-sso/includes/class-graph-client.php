@@ -121,37 +121,87 @@ class Graph_Client {
 
 		$url = sprintf( '%s/%s/oauth2/v2.0/token', $this->login_base(), rawurlencode( $tenant ) );
 
-		++$this->request_count;
+		/*
+		 * The token request retries on the same terms as a data request.
+		 *
+		 * It previously did not, and the asymmetry was invisible whenever a
+		 * cached token existed: a sync would back off properly against /users
+		 * while an identical outage hit at token-acquisition time failed
+		 * instantly, on the first error, with no retry recorded. Which of the
+		 * two you got depended purely on transient cache state.
+		 *
+		 * The token endpoint is throttled and does return transient 5xx --
+		 * AADSTS90033 is literally "a transient error has occurred" -- so it
+		 * needs the same treatment as everything else.
+		 */
+		$attempt  = 0;
+		$response = null;
+		$status   = 0;
+		$body     = null;
 
-		$response = wp_remote_post(
-			$url,
-			array(
-				'timeout' => self::HTTP_TIMEOUT,
-				'headers' => array( 'Content-Type' => 'application/x-www-form-urlencoded' ),
-				'body'    => array(
-					'client_id'     => $this->settings['client_id'],
-					'client_secret' => $this->settings['client_secret'],
-					// .default requests every Application permission already
-					// consented for this app, rather than naming scopes here.
-					'scope'         => $this->graph_resource() . '/.default',
-					'grant_type'    => 'client_credentials',
-				),
-			)
-		);
+		while ( true ) {
+			++$attempt;
+			++$this->request_count;
 
-		if ( is_wp_error( $response ) ) {
-			return new \WP_Error( 'entra_sso_graph_token_http', 'Could not reach the token endpoint: ' . $response->get_error_message() );
-		}
+			$response = wp_remote_post(
+				$url,
+				array(
+					'timeout' => self::HTTP_TIMEOUT,
+					'headers' => array( 'Content-Type' => 'application/x-www-form-urlencoded' ),
+					'body'    => array(
+						'client_id'     => $this->settings['client_id'],
+						'client_secret' => $this->settings['client_secret'],
+						// .default requests every Application permission already
+						// consented for this app, rather than naming scopes here.
+						'scope'         => $this->graph_resource() . '/.default',
+						'grant_type'    => 'client_credentials',
+					),
+				)
+			);
 
-		$status = (int) wp_remote_retrieve_response_code( $response );
-		$body   = json_decode( wp_remote_retrieve_body( $response ), true );
+			// Transport failure: DNS, TLS, timeout.
+			if ( is_wp_error( $response ) ) {
+				if ( $attempt >= self::MAX_ATTEMPTS ) {
+					return new \WP_Error(
+						'entra_sso_graph_token_http',
+						sprintf( 'Could not reach the token endpoint after %d attempts: %s', $attempt, $response->get_error_message() )
+					);
+				}
 
-		if ( 200 !== $status || empty( $body['access_token'] ) ) {
-			$description = is_array( $body ) && ! empty( $body['error_description'] )
-				? trim( strtok( (string) $body['error_description'], "\r\n" ) )
-				: 'HTTP ' . $status;
+				$this->sleep_before_retry( $attempt, null );
+				continue;
+			}
 
-			return new \WP_Error( 'entra_sso_graph_token', 'Entra ID refused the Graph token request: ' . $description );
+			$status = (int) wp_remote_retrieve_response_code( $response );
+			$body   = json_decode( wp_remote_retrieve_body( $response ), true );
+
+			if ( 200 === $status && ! empty( $body['access_token'] ) ) {
+				break;
+			}
+
+			// 400/401 here mean a wrong client ID, a wrong or expired secret, or
+			// an unknown tenant. Those are configuration faults; retrying only
+			// delays the error message the operator needs to see.
+			$retryable = ( 429 === $status || $status >= 500 );
+
+			if ( ! $retryable || $attempt >= self::MAX_ATTEMPTS ) {
+				$description = is_array( $body ) && ! empty( $body['error_description'] )
+					? trim( strtok( (string) $body['error_description'], "\r\n" ) )
+					: 'HTTP ' . $status;
+
+				return new \WP_Error(
+					'entra_sso_graph_token',
+					sprintf(
+						'Entra ID refused the Graph token request%s: %s',
+						$attempt > 1 ? sprintf( ' after %d attempts', $attempt ) : '',
+						$description
+					)
+				);
+			}
+
+			$retry_after = wp_remote_retrieve_header( $response, 'retry-after' );
+
+			$this->sleep_before_retry( $attempt, is_numeric( $retry_after ) ? (int) $retry_after : null );
 		}
 
 		// Renew a minute early so a token cannot expire mid-run.
