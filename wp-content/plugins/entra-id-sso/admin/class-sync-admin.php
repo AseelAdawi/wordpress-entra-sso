@@ -186,6 +186,20 @@ class Sync_Admin {
 				<div class="notice notice-warning"><p>The tenant ID, client ID or client secret is missing. Sync cannot authenticate until those are set on the <a href="<?php echo esc_url( admin_url( 'options-general.php?page=entra-id-sso' ) ); ?>">Entra ID SSO</a> screen.</p></div>
 			<?php endif; ?>
 
+			<?php if ( Settings::uses_custom_endpoints() ) : ?>
+				<div class="notice notice-warning">
+					<p>
+						<strong>This site is not syncing from Microsoft Graph.</strong>
+						Requests go to <code><?php echo esc_html( $settings['graph_base_url'] ); ?></code>
+						(tokens: <code><?php echo esc_html( $settings['login_base_url'] ); ?></code>).
+					</p>
+					<p>
+						That is expected when using the bundled mock API for a demo, or when targeting a sovereign cloud.
+						Otherwise, clear <code>ENTRA_SSO_GRAPH_BASE</code> and <code>ENTRA_SSO_LOGIN_BASE</code> from your environment.
+					</p>
+				</div>
+			<?php endif; ?>
+
 			<h2 class="title">Status</h2>
 			<div class="entra-sso-cards">
 				<?php

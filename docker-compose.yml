@@ -11,6 +11,57 @@
 # stack, and then collides with the fixed container_name values below.
 name: entra-sso-demo
 
+# Environment shared by the web container and the WP-CLI container.
+#
+# Defined once and aliased into both, because wp-config.php reads its
+# configuration from the environment: the Entra constants are defined inside
+# WORDPRESS_CONFIG_EXTRA, which wp-config.php eval()s. If only the web container
+# received it, `wp cron event run` and `wp eval-file scripts/sync.php` would run
+# against an unconfigured plugin and behave differently from the admin screen --
+# a divergence that shows up as "works in the browser, fails from cron".
+x-wp-environment: &wp-environment
+  WORDPRESS_DB_HOST: db:3306
+  WORDPRESS_DB_NAME: "${DB_NAME:-wordpress}"
+  WORDPRESS_DB_USER: "${DB_USER:-wordpress}"
+  WORDPRESS_DB_PASSWORD: "${DB_PASSWORD:-wordpress}"
+
+  # Credentials are passed through to wp-config.php as constants below, so they
+  # live in .env and never land in the database.
+  ENTRA_SSO_TENANT_ID: "${ENTRA_SSO_TENANT_ID:-}"
+  ENTRA_SSO_CLIENT_ID: "${ENTRA_SSO_CLIENT_ID:-}"
+  ENTRA_SSO_CLIENT_SECRET: "${ENTRA_SSO_CLIENT_SECRET:-}"
+
+  # Endpoint overrides. Empty in normal use, which leaves the plugin talking to
+  # the real Microsoft endpoints. Point them at the mock-graph service to run
+  # the sync demo. Also how you would target a sovereign cloud.
+  ENTRA_SSO_GRAPH_BASE: "${ENTRA_SSO_GRAPH_BASE:-}"
+  ENTRA_SSO_LOGIN_BASE: "${ENTRA_SSO_LOGIN_BASE:-}"
+
+  # Every define is guarded. WP-CLI sets some of these itself before loading
+  # wp-config.php, and redefining a constant is a PHP warning that ends up
+  # prefixed to command output -- which breaks anything parsing it.
+  WORDPRESS_CONFIG_EXTRA: |
+    foreach (
+        array(
+            'WP_HOME'         => '${SITE_URL:-http://localhost:8080}',
+            'WP_SITEURL'      => '${SITE_URL:-http://localhost:8080}',
+            'WP_DEBUG'        => true,
+            'WP_DEBUG_LOG'    => true,
+            'WP_DEBUG_DISPLAY'=> false,
+        ) as $$wp_key => $$wp_value
+    ) {
+        if ( ! defined( $$wp_key ) ) {
+            define( $$wp_key, $$wp_value );
+        }
+    }
+
+    foreach ( array( 'ENTRA_SSO_TENANT_ID', 'ENTRA_SSO_CLIENT_ID', 'ENTRA_SSO_CLIENT_SECRET', 'ENTRA_SSO_GRAPH_BASE', 'ENTRA_SSO_LOGIN_BASE' ) as $$entra_key ) {
+        $$entra_value = getenv( $$entra_key );
+        if ( $$entra_value && ! defined( $$entra_key ) ) {
+            define( $$entra_key, $$entra_value );
+        }
+    }
+
 services:
   db:
     image: mariadb:11
@@ -38,32 +89,7 @@ services:
         condition: service_healthy
     ports:
       - "${SITE_PORT:-8080}:80"
-    environment:
-      WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_NAME: "${DB_NAME:-wordpress}"
-      WORDPRESS_DB_USER: "${DB_USER:-wordpress}"
-      WORDPRESS_DB_PASSWORD: "${DB_PASSWORD:-wordpress}"
-
-      # Credentials are passed through to wp-config.php as constants below, so
-      # they live in .env and never land in the database.
-      ENTRA_SSO_TENANT_ID: "${ENTRA_SSO_TENANT_ID:-}"
-      ENTRA_SSO_CLIENT_ID: "${ENTRA_SSO_CLIENT_ID:-}"
-      ENTRA_SSO_CLIENT_SECRET: "${ENTRA_SSO_CLIENT_SECRET:-}"
-
-      WORDPRESS_CONFIG_EXTRA: |
-        define( 'WP_HOME', '${SITE_URL:-http://localhost:8080}' );
-        define( 'WP_SITEURL', '${SITE_URL:-http://localhost:8080}' );
-
-        define( 'WP_DEBUG', true );
-        define( 'WP_DEBUG_LOG', true );
-        define( 'WP_DEBUG_DISPLAY', false );
-
-        foreach ( array( 'ENTRA_SSO_TENANT_ID', 'ENTRA_SSO_CLIENT_ID', 'ENTRA_SSO_CLIENT_SECRET' ) as $$entra_key ) {
-            $$entra_value = getenv( $$entra_key );
-            if ( $$entra_value ) {
-                define( $$entra_key, $$entra_value );
-            }
-        }
+    environment: *wp-environment
     volumes:
       # The repository *is* the document root: WordPress core, the theme and the
       # SSO plugin all live here and are edited in place.
@@ -72,6 +98,27 @@ services:
       # OPcache and realpath tuning. Without this the stock 4,000-entry opcode
       # cache cannot even hold WordPress core, so every request recompiles it.
       - ./docker/php-performance.ini:/usr/local/etc/php/conf.d/zz-performance.ini:ro
+
+  # Stand-in for graph.microsoft.com, for demonstrating and testing the sync
+  # without an Entra tenant -- and for taking the API down on cue, which you
+  # cannot do to Microsoft. Enable with:  --profile demo
+  #
+  # The plugin is pointed at it by ENTRA_SSO_GRAPH_BASE / ENTRA_SSO_LOGIN_BASE
+  # in .env. With those unset, the plugin talks to the real Microsoft endpoints
+  # and this container is simply never started.
+  mock-graph:
+    image: php:8.3-cli
+    container_name: entra-sso-mock-graph
+    profiles: ["demo"]
+    restart: unless-stopped
+    working_dir: /app
+    command: php -S 0.0.0.0:8081 router.php
+    volumes:
+      - ./docker/mock-graph:/app:ro
+    ports:
+      # Exposed on the host so the control endpoint can be driven from
+      # PowerShell during a demo.
+      - "${MOCK_API_PORT:-8081}:8081"
 
   # Not started by default. Run one-off commands with:
   #   docker compose run --rm wpcli <args>
@@ -83,11 +130,8 @@ services:
       db:
         condition: service_healthy
     user: "33:33"
-    environment:
-      WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_NAME: "${DB_NAME:-wordpress}"
-      WORDPRESS_DB_USER: "${DB_USER:-wordpress}"
-      WORDPRESS_DB_PASSWORD: "${DB_PASSWORD:-wordpress}"
+    # Same environment as the web container, by alias rather than by copy.
+    environment: *wp-environment
     volumes:
       - .:/var/www/html
 

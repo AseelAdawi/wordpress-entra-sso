@@ -21,7 +21,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Graph_Client {
 
-	const GRAPH_BASE       = 'https://graph.microsoft.com/v1.0';
 	const TOKEN_TRANSIENT  = 'entra_sso_graph_token_';
 	const HTTP_TIMEOUT     = 30;
 	const MAX_ATTEMPTS     = 5;
@@ -46,6 +45,43 @@ class Graph_Client {
 
 	public function __construct( array $settings = null ) {
 		$this->settings = null === $settings ? Settings::all() : $settings;
+	}
+
+	/**
+	 * Base URL for Graph resources.
+	 *
+	 * Configurable rather than hard-coded because the sovereign clouds use
+	 * different hosts, and because pointing it at a local stub is the only way
+	 * to exercise the sync -- including its outage handling -- without a tenant.
+	 *
+	 * @return string
+	 */
+	private function graph_base() {
+		$base = isset( $this->settings['graph_base_url'] ) ? (string) $this->settings['graph_base_url'] : '';
+		return untrailingslashit( $base ? $base : 'https://graph.microsoft.com/v1.0' );
+	}
+
+	/**
+	 * The resource the token is requested for -- the Graph base with any API
+	 * version path removed, since the scope names the service, not a version.
+	 *
+	 * @return string
+	 */
+	private function graph_resource() {
+		$base = $this->graph_base();
+
+		// Strip a trailing /v1.0 or /beta.
+		return preg_replace( '#/(v1\.0|beta)$#', '', $base );
+	}
+
+	/**
+	 * Base URL for the identity platform.
+	 *
+	 * @return string
+	 */
+	private function login_base() {
+		$base = isset( $this->settings['login_base_url'] ) ? (string) $this->settings['login_base_url'] : '';
+		return untrailingslashit( $base ? $base : 'https://login.microsoftonline.com' );
 	}
 
 	/**
@@ -83,7 +119,7 @@ class Graph_Client {
 			return new \WP_Error( 'entra_sso_graph_unconfigured', 'Graph sync needs the tenant ID, client ID and client secret to be configured.' );
 		}
 
-		$url = sprintf( 'https://login.microsoftonline.com/%s/oauth2/v2.0/token', rawurlencode( $tenant ) );
+		$url = sprintf( '%s/%s/oauth2/v2.0/token', $this->login_base(), rawurlencode( $tenant ) );
 
 		++$this->request_count;
 
@@ -97,7 +133,7 @@ class Graph_Client {
 					'client_secret' => $this->settings['client_secret'],
 					// .default requests every Application permission already
 					// consented for this app, rather than naming scopes here.
-					'scope'         => 'https://graph.microsoft.com/.default',
+					'scope'         => $this->graph_resource() . '/.default',
 					'grant_type'    => 'client_credentials',
 				),
 			)
@@ -146,7 +182,7 @@ class Graph_Client {
 				'$select' => self::USER_FIELDS,
 				'$top'    => max( 1, min( 999, (int) $page_size ) ),
 			),
-			self::GRAPH_BASE . '/users'
+			$this->graph_base() . '/users'
 		);
 
 		$records = array();
@@ -357,7 +393,7 @@ class Graph_Client {
 			return $token;
 		}
 
-		$url  = add_query_arg( array( '$top' => 1, '$select' => 'id,displayName' ), self::GRAPH_BASE . '/users' );
+		$url  = add_query_arg( array( '$top' => 1, '$select' => 'id,displayName' ), $this->graph_base() . '/users' );
 		$body = $this->get_with_retry( $url, $token );
 
 		if ( is_wp_error( $body ) ) {

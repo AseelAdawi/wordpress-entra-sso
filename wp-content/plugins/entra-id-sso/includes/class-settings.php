@@ -50,6 +50,8 @@ class Settings {
 			'post_login_redirect'  => '',
 
 			// Directory sync (Microsoft Graph).
+			'graph_base_url'       => 'https://graph.microsoft.com/v1.0',
+			'login_base_url'       => 'https://login.microsoftonline.com',
 			'sync_enabled'         => 0,
 			'sync_interval'        => 'hourly',
 			'sync_page_size'       => 999,
@@ -89,7 +91,33 @@ class Settings {
 			$settings['client_secret'] = ENTRA_SSO_CLIENT_SECRET;
 		}
 
+		// Endpoint overrides. Needed for the sovereign clouds, whose Graph and
+		// login hosts differ from the commercial ones (graph.microsoft.us,
+		// microsoftgraph.chinacloudapi.cn), and used by the local mock API that
+		// makes the sync demonstrable without a tenant.
+		if ( defined( 'ENTRA_SSO_GRAPH_BASE' ) && ENTRA_SSO_GRAPH_BASE ) {
+			$settings['graph_base_url'] = untrailingslashit( ENTRA_SSO_GRAPH_BASE );
+		}
+		if ( defined( 'ENTRA_SSO_LOGIN_BASE' ) && ENTRA_SSO_LOGIN_BASE ) {
+			$settings['login_base_url'] = untrailingslashit( ENTRA_SSO_LOGIN_BASE );
+		}
+
 		return $settings;
+	}
+
+	/**
+	 * True when either endpoint has been pointed away from Microsoft's own
+	 * hosts. The admin screen shows a warning when so, because a sync silently
+	 * talking to somewhere unexpected would be a nasty thing to discover late.
+	 *
+	 * @return bool
+	 */
+	public static function uses_custom_endpoints() {
+		$defaults = self::defaults();
+		$current  = self::all();
+
+		return $current['graph_base_url'] !== $defaults['graph_base_url']
+			|| $current['login_base_url'] !== $defaults['login_base_url'];
 	}
 
 	/**

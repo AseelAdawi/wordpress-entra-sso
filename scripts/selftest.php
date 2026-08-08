@@ -66,34 +66,60 @@ check( 'install() is idempotent', Schema::tables_exist() );
 WP_CLI::log( '' );
 WP_CLI::log( '== Directory repository ==' );
 
+global $wpdb;
+
 $repo     = new Directory_Repository();
 $baseline = $repo->total();
 
+/*
+ * Everything below runs inside a transaction that is rolled back at the end.
+ *
+ * The reconciliation test calls remove_not_in_run(), which deletes every row
+ * not stamped with the given run ID -- table-wide, by design, because that is
+ * how a real sync retires departed staff. An earlier version of this script ran
+ * it directly and wiped the live directory: 57 genuinely synced people deleted
+ * by running the test suite. Cleanup by prefix did not save them, because the
+ * deletion was never scoped to the prefix in the first place.
+ *
+ * InnoDB gives us the scoping the API deliberately does not have.
+ */
+$wpdb->query( 'SET autocommit = 0' );
+$wpdb->query( 'START TRANSACTION' );
+
 $run_a = 4001;
 
+/*
+ * Fixture values are deliberately unlike anything a real directory contains.
+ *
+ * An earlier version used "Engineering", "Hopper" and "Analyst" and asserted
+ * exact counts of 1 and 2. Those passed against an empty table and started
+ * failing the moment the table held genuinely synced people -- who also work in
+ * Engineering, and among whom there is more than one Hopper. Assertions that
+ * only hold on an empty database are not assertions.
+ */
 $people = array(
 	array(
 		'object_id'       => TEST_PREFIX . 'a',
-		'display_name'    => 'Ada Lovelace',
-		'mail'            => 'ada@selftest.invalid',
-		'job_title'       => 'Principal Engineer',
-		'department'      => 'Engineering',
+		'display_name'    => 'Zzselftest Alpha',
+		'mail'            => 'alpha@selftest.invalid',
+		'job_title'       => 'Zzselftest Principal',
+		'department'      => 'Zzselftest Engineering',
 		'account_enabled' => true,
 	),
 	array(
 		'object_id'       => TEST_PREFIX . 'b',
-		'display_name'    => 'Grace Hopper',
-		'mail'            => 'grace@selftest.invalid',
-		'job_title'       => 'Compiler Lead',
-		'department'      => 'Engineering',
+		'display_name'    => 'Zzselftest Beta',
+		'mail'            => 'beta@selftest.invalid',
+		'job_title'       => 'Zzselftest Lead',
+		'department'      => 'Zzselftest Engineering',
 		'account_enabled' => true,
 	),
 	array(
 		'object_id'       => TEST_PREFIX . 'c',
-		'display_name'    => 'Katherine Johnson',
-		'mail'            => 'katherine@selftest.invalid',
-		'job_title'       => 'Analyst',
-		'department'      => 'Finance',
+		'display_name'    => 'Zzselftest Gamma',
+		'mail'            => 'gamma@selftest.invalid',
+		'job_title'       => 'Zzselftest Analyst',
+		'department'      => 'Zzselftest Finance',
 		'account_enabled' => true,
 	),
 );
@@ -109,20 +135,20 @@ check( 'Inserted three records', 3 === $created, sprintf( 'created %d', $created
 check( 'Total reflects the inserts', $repo->total() === $baseline + 3 );
 
 // Upserting the same object ID must update, never duplicate.
-$people[0]['job_title'] = 'Distinguished Engineer';
+$people[0]['job_title'] = 'Zzselftest Distinguished';
 $result                 = $repo->upsert( $people[0], $run_a );
 
 check( 'Re-upsert updates rather than inserts', 'updated' === $result, 'got ' . $result );
 check( 'No duplicate row created', $repo->total() === $baseline + 3 );
 
 $fetched = $repo->get_by_object_id( TEST_PREFIX . 'a' );
-check( 'Updated value persisted', $fetched && 'Distinguished Engineer' === $fetched['job_title'] );
+check( 'Updated value persisted', $fetched && 'Zzselftest Distinguished' === $fetched['job_title'] );
 
 // Filtering.
-check( 'Department filter', 2 === $repo->count( array( 'department' => 'Engineering' ) ) );
-check( 'Search by name', 1 === $repo->count( array( 'search' => 'Hopper' ) ) );
-check( 'Search by job title', 1 === $repo->count( array( 'search' => 'Analyst' ) ) );
-check( 'Search matches nothing', 0 === $repo->count( array( 'search' => 'Nobody At All' ) ) );
+check( 'Department filter', 2 === $repo->count( array( 'department' => 'Zzselftest Engineering' ) ) );
+check( 'Search by name', 1 === $repo->count( array( 'search' => 'Zzselftest Beta' ) ) );
+check( 'Search by job title', 1 === $repo->count( array( 'search' => 'Zzselftest Analyst' ) ) );
+check( 'Search matches nothing', 0 === $repo->count( array( 'search' => 'Nobody At All Zzz' ) ) );
 
 // A LIKE wildcard in user input must be escaped, not treated as a wildcard.
 check( 'LIKE wildcards are escaped', 0 === $repo->count( array( 'search' => '%' ) ) );
@@ -135,7 +161,10 @@ $page1 = $repo->query( array( 'search' => 'selftest.invalid', 'per_page' => 2, '
 $page2 = $repo->query( array( 'search' => 'selftest.invalid', 'per_page' => 2, 'page' => 2 ) );
 check( 'Pagination splits results', 2 === count( $page1 ) && 1 === count( $page2 ) );
 
-check( 'Departments list is populated', count( array_intersect( array( 'Engineering', 'Finance' ), $repo->departments() ) ) === 2 );
+check(
+	'Departments list is populated',
+	count( array_intersect( array( 'Zzselftest Engineering', 'Zzselftest Finance' ), $repo->departments() ) ) === 2
+);
 
 WP_CLI::log( '' );
 WP_CLI::log( '== Reconciliation ==' );
@@ -177,10 +206,28 @@ WP_CLI::log( '' );
 WP_CLI::log( '== Outage safety ==' );
 
 // The critical guarantee: a sync that cannot reach the API must not delete
-// anything. Settings still hold placeholder credentials, so this genuinely
-// fails at the token request.
+// anything.
+//
+// The endpoints are forced to a closed port rather than relying on the ambient
+// configuration being broken. An earlier version assumed placeholder
+// credentials would make this fail, which quietly stopped being true the moment
+// a working mock API was introduced -- the assertions then failed for the
+// "wrong" reason and the outage guarantee went untested. Port 9 (discard)
+// refuses connections immediately, so this is both deterministic and fast.
 $before  = $repo->total();
-$service = new Sync_Service( array_merge( \EntraSSO\Settings::all(), array( 'sync_enabled' => 1 ) ) );
+$service = new Sync_Service(
+	array_merge(
+		\EntraSSO\Settings::all(),
+		array(
+			'sync_enabled'   => 1,
+			'tenant_id'      => 'selftest-tenant',
+			'client_id'      => 'selftest-client',
+			'client_secret'  => 'selftest-secret',
+			'graph_base_url' => 'http://127.0.0.1:9/v1.0',
+			'login_base_url' => 'http://127.0.0.1:9',
+		)
+	)
+);
 $outcome = $service->run( 'manual', 0 );
 
 check( 'Sync against an unreachable API fails', is_wp_error( $outcome ), 'expected WP_Error' );
@@ -277,13 +324,25 @@ if ( empty( $admin_users ) ) {
 WP_CLI::log( '' );
 WP_CLI::log( '== Cleanup ==' );
 
-global $wpdb;
-$table   = Schema::directory_table();
-$deleted = $wpdb->query(
-	$wpdb->prepare( "DELETE FROM {$table} WHERE object_id LIKE %s", $wpdb->esc_like( TEST_PREFIX ) . '%' )
+// Undo every write made above, including the reconciliation deletes.
+$wpdb->query( 'ROLLBACK' );
+$wpdb->query( 'SET autocommit = 1' );
+
+// Flush the repository's view and confirm the rollback actually took. If the
+// tables were ever MyISAM this would silently do nothing, so it is asserted
+// rather than assumed -- the cost of getting it wrong is real data loss.
+$after = $repo->total();
+
+check(
+	'Rollback restored the directory exactly',
+	$after === $baseline,
+	sprintf( '%d before, %d after -- transaction did not roll back', $baseline, $after )
 );
 
-check( 'Test records removed', $repo->total() === $baseline, sprintf( 'deleted %d', $deleted ) );
+check(
+	'No test records leaked into the table',
+	null === $repo->get_by_object_id( TEST_PREFIX . 'a' )
+);
 
 WP_CLI::log( '' );
 WP_CLI::log( str_repeat( '-', 55 ) );

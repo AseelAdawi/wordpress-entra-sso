@@ -142,6 +142,26 @@ docker compose logs -f wordpress
 3. [Recording the demo](docs/03-recording-guide.md) — shot list and capture settings
 4. [Troubleshooting](docs/04-troubleshooting.md) — every error and its cause
 5. [Directory sync](docs/05-graph-sync.md) — **database schema, scheduler setup, API flow, Graph permissions**
+6. [Recording the sync demo](docs/06-sync-recording-guide.md) — shot list, and how to take the API down on cue
+
+## Demoing without a tenant
+
+A mock Graph API ships with the project, so the sync can be run — and *broken* —
+without an Entra tenant. It speaks the real protocol, so the plugin runs against
+it unmodified.
+
+```powershell
+docker compose --profile demo up -d
+.\scripts\demo-api.ps1 ok -Users 57      # healthy
+.\scripts\demo-api.ps1 down              # 503 everywhere
+.\scripts\demo-api.ps1 throttle -Budget 3  # 429 + Retry-After, then recovers
+.\scripts\demo-api.ps1 empty             # 200 with zero users
+
+docker compose run --rm wpcli wp eval-file scripts/sync.php
+```
+
+You cannot switch off Microsoft Graph to prove your retry logic works. This is
+how the outage handling is both demonstrated and tested.
 
 ## Security
 

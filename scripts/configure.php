@@ -28,6 +28,48 @@ if ( '/%postname%/' !== get_option( 'permalink_structure' ) ) {
 	WP_CLI::log( 'Permalinks set to /%postname%/.' );
 }
 
+/*
+ * Write .htaccess ourselves rather than relying on flush_rules( true ).
+ *
+ * WordPress only emits the rewrite block when got_mod_rewrite() is true, and
+ * that requires $GLOBALS['is_apache'] -- which is derived from SERVER_SOFTWARE.
+ * Under WP-CLI there is no SERVER_SOFTWARE, so WordPress decides it is not on
+ * Apache and writes the BEGIN/END markers with nothing between them. Apache
+ * then has no rule sending pretty URLs to index.php, and every page except the
+ * front page returns a bare Apache 404.
+ *
+ * This is silent: flush_rules() reports success, the rewrite_rules option is
+ * populated correctly, and WP_Query resolves the page fine. Only the HTTP layer
+ * is broken.
+ */
+$htaccess = ABSPATH . '.htaccess';
+$existing = is_file( $htaccess ) ? (string) file_get_contents( $htaccess ) : '';
+
+if ( false === strpos( $existing, 'RewriteRule . /index.php' ) ) {
+	$rules = "# BEGIN WordPress\n"
+		. "# The directives (lines) between \"BEGIN WordPress\" and \"END WordPress\" are\n"
+		. "# dynamically generated, and should only be modified via WordPress filters.\n"
+		. "# Any changes to the directives between these markers will be overwritten.\n"
+		. "<IfModule mod_rewrite.c>\n"
+		. "RewriteEngine On\n"
+		. "RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]\n"
+		. "RewriteBase /\n"
+		. "RewriteRule ^index\\.php$ - [L]\n"
+		. "RewriteCond %{REQUEST_FILENAME} !-f\n"
+		. "RewriteCond %{REQUEST_FILENAME} !-d\n"
+		. "RewriteRule . /index.php [L]\n"
+		. "</IfModule>\n\n"
+		. "# END WordPress\n";
+
+	if ( false === file_put_contents( $htaccess, $rules ) ) {
+		WP_CLI::warning( 'Could not write .htaccess. Pretty permalinks will 404 until it exists.' );
+	} else {
+		WP_CLI::log( 'Wrote .htaccess rewrite rules.' );
+	}
+} else {
+	WP_CLI::log( '.htaccess rewrite rules already present.' );
+}
+
 /* -------------------------------------------------------------------------
  * 2. SSO settings.
  *
@@ -150,6 +192,18 @@ entra_demo_page(
 			'<!-- wp:shortcode -->[entra_sso_userinfo]<!-- /wp:shortcode -->',
 			'<!-- wp:shortcode -->[entra_sso_login_button]<!-- /wp:shortcode -->',
 			'<!-- wp:shortcode -->[entra_sso_logout_button]<!-- /wp:shortcode -->',
+		)
+	)
+);
+
+entra_demo_page(
+	'staff-directory',
+	'Staff directory',
+	implode(
+		"\n\n",
+		array(
+			'<!-- wp:paragraph --><p>Everyone in the organisation, synced from Microsoft Entra ID. Search by name, role or email, or filter by department.</p><!-- /wp:paragraph -->',
+			'<!-- wp:shortcode -->[entra_sso_directory per_page="24"]<!-- /wp:shortcode -->',
 		)
 	)
 );
