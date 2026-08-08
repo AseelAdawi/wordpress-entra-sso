@@ -196,14 +196,46 @@ entra_demo_page(
 	)
 );
 
+/*
+ * Two directory pages on purpose, because they demonstrate different things.
+ *
+ * /staff-directory/ uses the Gutenberg BLOCK. That is the one to open when
+ * someone asks to see the custom block: it appears in the inserter under
+ * Widgets, and selecting it opens the settings panel in the sidebar.
+ *
+ * The block is self-closing in post content because it is dynamic -- save()
+ * returns null, so there is no markup to serialise and the renderer runs on
+ * every request instead.
+ */
 entra_demo_page(
 	'staff-directory',
 	'Staff directory',
 	implode(
 		"\n\n",
 		array(
-			'<!-- wp:paragraph --><p>Everyone in the organisation, synced from Microsoft Entra ID. Search by name, role or email, or filter by department.</p><!-- /wp:paragraph -->',
-			'<!-- wp:shortcode -->[entra_sso_directory per_page="24"]<!-- /wp:shortcode -->',
+			'<!-- wp:paragraph --><p>Everyone in the organisation, synced from Microsoft Entra ID. Rendered by the Employee Directory block.</p><!-- /wp:paragraph -->',
+			'<!-- wp:entra-sso/employee-directory {"perPage":24,"showSearch":true,"showFilter":true,"orderby":"display_name","order":"ASC"} /-->',
+		)
+	)
+);
+
+// The same renderer, reached through the shortcode instead, for themes and
+// page builders that cannot host a block.
+entra_demo_page(
+	'staff-directory-shortcode',
+	'Staff directory (shortcode)',
+	implode(
+		"\n\n",
+		array(
+			/*
+			 * Bracket characters are entity-encoded so the shortcode name can be
+			 * shown as prose. do_shortcode() scans the whole post content and does
+			 * not care that the tag sits inside <code> -- writing it literally
+			 * executed it with default attributes, rendering a second, unwanted
+			 * directory inside the sentence describing it.
+			 */
+			'<!-- wp:paragraph --><p>The same directory, rendered by the <code>&#91;entra_sso_directory&#93;</code> shortcode rather than the block.</p><!-- /wp:paragraph -->',
+			'<!-- wp:shortcode -->[entra_sso_directory per_page="12"]<!-- /wp:shortcode -->',
 		)
 	)
 );

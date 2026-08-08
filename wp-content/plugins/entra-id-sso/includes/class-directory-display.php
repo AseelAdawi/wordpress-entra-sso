@@ -112,11 +112,26 @@ class Directory_Display {
 	/**
 	 * Block entry point.
 	 *
+	 * Wraps the shared output in get_block_wrapper_attributes(), which is what
+	 * emits the generated block class and applies the editor's own settings.
+	 * Without it the `align` support declared in block.json has nothing to
+	 * attach to, and wide/full alignment silently does nothing.
+	 *
 	 * @param array $attributes
 	 * @return string
 	 */
 	public function render_block( $attributes = array() ) {
-		return $this->render( is_array( $attributes ) ? $attributes : array() );
+		$inner = $this->render( is_array( $attributes ) ? $attributes : array() );
+
+		if ( '' === trim( $inner ) ) {
+			return '';
+		}
+
+		return sprintf(
+			'<div %s>%s</div>',
+			get_block_wrapper_attributes(),
+			$inner
+		);
 	}
 
 	/**
