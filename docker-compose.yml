@@ -69,6 +69,10 @@ services:
       # SSO plugin all live here and are edited in place.
       - .:/var/www/html
 
+      # OPcache and realpath tuning. Without this the stock 4,000-entry opcode
+      # cache cannot even hold WordPress core, so every request recompiles it.
+      - ./docker/php-performance.ini:/usr/local/etc/php/conf.d/zz-performance.ini:ro
+
   # Not started by default. Run one-off commands with:
   #   docker compose run --rm wpcli <args>
   wpcli:
