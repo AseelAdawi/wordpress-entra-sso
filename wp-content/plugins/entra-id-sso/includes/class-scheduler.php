@@ -31,6 +31,53 @@ class Scheduler {
 	public function register() {
 		add_filter( 'cron_schedules', array( $this, 'add_intervals' ) ); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected
 		add_action( self::HOOK, array( $this, 'run_scheduled_sync' ) );
+
+		// Reconcile the schedule with the settings on every load. Cheap -- the
+		// cron array is already in memory as an autoloaded option.
+		add_action( 'init', array( $this, 'ensure_scheduled' ), 20 );
+	}
+
+	/**
+	 * Keep the cron entry in step with the `sync_enabled` setting.
+	 *
+	 * Without this, the event is only ever created by the settings form or by
+	 * activation. Enabling sync any other way -- WP-CLI, a migration, importing
+	 * options, or activating the plugin with sync already on in a saved
+	 * configuration -- left the setting reading "enabled" while nothing was ever
+	 * scheduled. The admin screen would show a next-run of "Not scheduled" next
+	 * to an enabled toggle, and the sync simply never ran.
+	 *
+	 * It also unschedules a stale event after sync is turned off, and reschedules
+	 * when the interval no longer matches.
+	 */
+	public function ensure_scheduled() {
+		// Cron is unavailable this early during install, and there is nothing to
+		// reconcile before the plugin has any settings.
+		if ( ! function_exists( 'wp_next_scheduled' ) || wp_installing() ) {
+			return;
+		}
+
+		$wanted   = (bool) Settings::get( 'sync_enabled' );
+		$existing = wp_get_scheduled_event( self::HOOK );
+
+		if ( ! $wanted ) {
+			if ( $existing ) {
+				self::unschedule();
+				Logger::log( 'info', 'Directory sync unscheduled: the setting is off.', array(), 'sync.unscheduled' );
+			}
+			return;
+		}
+
+		$recurrence = (string) Settings::get( 'sync_interval', 'hourly' );
+		if ( ! array_key_exists( $recurrence, self::available_intervals() ) ) {
+			$recurrence = 'hourly';
+		}
+
+		if ( $existing && $existing->schedule === $recurrence ) {
+			return; // Already correct.
+		}
+
+		self::schedule( $recurrence );
 	}
 
 	/**
